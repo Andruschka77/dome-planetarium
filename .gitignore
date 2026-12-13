@@ -1,8 +1,8 @@
-# Исключаемые файлы разработки и сборки
 .idea/
 *.iml
 *.class
 target/
+**/target/
 build/
 out/
 .gradle/
@@ -13,6 +13,8 @@ __pycache__/
 venv/
 env/
 .env
+db.properties
+**/db.properties
 *.log
 .DS_Store
 Thumbs.db

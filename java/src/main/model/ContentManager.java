@@ -1,12 +1,15 @@
 package model;
 
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
+import lombok.NoArgsConstructor;
+
+@Entity
+@DiscriminatorValue("content_manager")
+@NoArgsConstructor
 public class ContentManager extends Employee {
 
-    public ContentManager(
-            int id,
-            String fullName,
-            String phone
-    ) {
+    public ContentManager(int id, String fullName, String phone) {
         super(id, fullName, phone);
     }
 

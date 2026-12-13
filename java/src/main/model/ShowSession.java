@@ -1,30 +1,59 @@
 package model;
 
+import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Collections;
+import java.util.List;
 
+@Entity
+@Table(name = "show_session")
 @Getter
 @Setter
+@NoArgsConstructor
 public class ShowSession {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_session")
     private int idSession;
-    private String scheduledTime;
+
+    @Column(name = "scheduled_time", nullable = false)
+    private LocalDateTime scheduledTime;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "id_hall", nullable = false)
     private Hall hall;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "id_program", nullable = false)
     private MediaProgram program;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "id_employee", nullable = false)
     private Employee responsibleEmployee;
+
+    @Column(name = "viewers_count", nullable = false)
     private int viewersCount;
+
+    @Column(name = "status", nullable = false, length = 30)
     private String status;
+
+    @Column(name = "total_expected_frames", nullable = false)
     private int totalExpectedFrames;
 
-    private List<SessionProjector> sessionProjectors = new ArrayList<>(); // Проекторы сеанса
+    @OneToMany(mappedBy = "session", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<SessionProjector> sessionProjectors = new ArrayList<>();
+
+    @OneToMany(mappedBy = "session", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TelemetryIncident> incidents = new ArrayList<>();
 
     public ShowSession(
             int idSession,
-            String scheduledTime,
+            LocalDateTime scheduledTime,
             Hall hall,
             MediaProgram program,
             Employee responsibleEmployee,
@@ -38,10 +67,9 @@ public class ShowSession {
         this.responsibleEmployee = responsibleEmployee;
         this.viewersCount = viewersCount;
         this.status = status;
-        this.totalExpectedFrames = program.getTotalExpectedFrames();
+        this.totalExpectedFrames = program != null ? program.getTotalExpectedFrames() : 0;
     }
 
-    // ---- Вспомогательный класс статистики сеанса ----
     public static class TelemetryStats {
 
         public final int totalIncidents;
@@ -88,27 +116,16 @@ public class ShowSession {
      * Алгоритм 2: Статистический анализ телеметрии и показателей качества сеанса.
      * Временная сложность: O(K), где K — количество записей в журнале инцидентов.
      * Ёмкостная сложность: O(1) — агрегация метрик в объект фиксированного размера.
-     * @param incidents журнал инцидентов/аномалий сеанса
-     * @return статистика качества показа (TelemetryStats)
      */
     public TelemetryStats analyzeSessionTelemetry(List<TelemetryIncident> incidents) {
-
         if (incidents == null) {
             incidents = Collections.emptyList();
         }
 
         if (this.totalExpectedFrames <= 0) {
             return new TelemetryStats(
-                    0,
-                    0,
-                    0.0,
-                    0.0,
-                    0,
-                    0,
-                    0,
-                    0.0,
-                    0.0,
-                    0.0,
+                    0, 0, 0.0, 0.0, 0, 0, 0,
+                    0.0, 0.0, 0.0,
                     "Некорректная длительность сеанса"
             );
         }

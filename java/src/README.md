@@ -1,98 +1,99 @@
-# Объектно-ориентированная реализация ядра системы (Контрольная точка №3)
+# Объектно-ориентированная система с постоянным хранилищем СУБД (КТ3–КТ4)
 
 ---
 
-## 1. Стек технологий и среда выполнения
+## 1. Стек технологий и версии зависимостей
 
 * **Язык программирования:** Java 21 (LTS)
-* **Инструмент автоматизации сборки:** Apache Maven 3.9+
-* **Парадигма:** Объектно-ориентированное программирование (ООП) с соблюдением принципов SOLID и шаблона проектирования «Стратегия» (Strategy).
-* **Библиотеки и зависимости:**
-  * **Project Lombok (1.18.32)** — библиотека генерации бойлерплейт-кода (`@Getter`, `@Setter`, `@AllArgsConstructor`).
-  * Стандартная библиотека Java: `java.util.List`, `java.util.ArrayList`, `java.util.Map`, `java.util.HashMap`, `java.util.Arrays`.
-  * Спецификация сборки зафиксирована в [`pom.xml`](pom.xml).
+* **Реляционная СУБД:** PostgreSQL 17
+* **Инструмент сборки:** Apache Maven 3.9+
+* **Фреймворк и зависимости (`pom.xml`):**
+  * **Spring Boot Data JPA (`spring-boot-starter-data-jpa 3.2.5`)** — репозитории `JpaRepository`, ORM Hibernate 6, пул соединений HikariCP и декларативные транзакции `@Transactional`.
+  * **PostgreSQL JDBC Driver (`org.postgresql:postgresql`)** — драйвер подключения к СУБД PostgreSQL.
+  * **Project Lombok (`org.projectlombok:lombok`)** — генерация геттеров, сеттеров и конструкторов (`@Getter`, `@Setter`, `@RequiredArgsConstructor`).
+  * **Spring Boot Test + JUnit 5 (`spring-boot-starter-test`)** — интеграционные, граничные и негативные автотесты (`@SpringBootTest`, `@Sql`).
 
 ---
 
-## 2. Архитектура решения и структура пакетов
-
-Кодовая база состоит из **15 классов и интерфейсов**, логически декомпозированных по пакетам:
+## 2. Архитектура и структура каталога `java/src`
 
 ```text
 java/src/
-├── model/                          # Сущности предметной области и персонал
-│   ├── Hall.java                   # Купольный зал
-│   ├── Projector.java              # Лазерный проектор купольного кластера
-│   ├── MediaProgram.java           # Полнокупольная медиапрограмма (Dome Master)
-│   ├── ShowSession.java            # Сеанс показа в планетарии
-│   ├── SessionProjector.java       # Связующая сущность сеанса и проектора (M:N)
-│   ├── TelemetryIncident.java      # Запись журнала инцидентов телеметрии
-│   ├── CalibrationProfile.java     # Профиль оптико-геометрической калибровки
-│   ├── CalibrationGridPoint.java   # Контрольная точка сетки сведения (Warping)
-│   ├── Employee.java               # Абстрактный базовый класс сотрудника («abstract»)
-│   ├── Operator.java               # Оператор пульта управления сеансом
-│   ├── Engineer.java               # Инженер оптико-аппаратного комплекса
-│   └── ContentManager.java         # Менеджер полнокупольного медиаконтента
-├── service/                        # Сервисный слой и алгоритмические стратегии
-│   ├── CalibrationRule.java        # Интерфейс стратегии расчёта зоны сшивки («interface»)
-│   ├── StandardBlendRuleImpl.java  # Стандартная линейная стратегия сшивки (плановая юстировка)
-│   └── StrictBlendRuleImpl.java    # Прецизионная ужесточённая стратегия сшивки
-├── pom.xml                         # Конфигурация Maven и зависимости Lombok
-├── Main.java                       # Точка входа: сборка стенда и прогон всех сценариев
-└── README.md                       # Руководство по ООП-модулю (КТ3)
+├── main/
+│   ├── app/
+│   │   └── Main.java                        # Точка входа (@SpringBootApplication)
+│   ├── model/                               # JPA-сущности (@Entity) и предметные алгоритмы
+│   │   ├── Hall.java                        # Таблица hall
+│   │   ├── Projector.java                   # Таблица projector + Алгоритм 4 (checkProjectorsReadiness)
+│   │   ├── MediaProgram.java                # Таблица media_program + Алгоритм 3 (validateMediaPackage)
+│   │   ├── ShowSession.java                 # Таблица show_session + Алгоритм 2 (analyzeSessionTelemetry)
+│   │   ├── SessionProjector.java            # Связующая таблица session_projector (M:N)
+│   │   ├── TelemetryIncident.java           # Таблица telemetry_incident
+│   │   ├── CalibrationProfile.java          # Таблица calibration_profile + Алгоритм 1 (verifyClusterCalibration)
+│   │   ├── CalibrationGridPoint.java        # Таблица calibration_grid_point
+│   │   ├── Employee.java                    # Базовая сущность employee (@Inheritance SINGLE_TABLE)
+│   │   ├── Operator.java                    # Роль operator
+│   │   ├── Engineer.java                    # Роль engineer
+│   │   └── ContentManager.java              # Роль content_manager
+│   ├── repository/                          # Интерфейсы Spring Data JPA (JpaRepository)
+│   │   ├── HallRepository.java
+│   │   ├── ProjectorRepository.java
+│   │   ├── MediaProgramRepository.java
+│   │   ├── EmployeeRepository.java
+│   │   ├── CalibrationProfileRepository.java
+│   │   ├── ShowSessionRepository.java
+│   │   ├── SessionProjectorRepository.java
+│   │   └── TelemetryIncidentRepository.java
+│   └── service/
+│       ├── PlanetariumService.java          # Бизнес-операции с БД (@Service, @Transactional)
+│       ├── CalibrationRule.java             # Интерфейс стратегии расчёта зоны сшивки
+│       ├── StandardBlendRuleImpl.java       # Стандартная стратегия сшивки
+│       └── StrictBlendRuleImpl.java         # Прецизионная стратегия сшивки
+├── resources/
+│   └── application.properties               # Параметры подключения к PostgreSQL (через переменные окружения)
+├── test/
+│   └── PlanetariumSystemTest.java           # 12 автотестов JUnit 5 с генерацией таблицы протокола
+├── pom.xml                                  # Конфигурация Maven (Spring Boot 3.2.5)
+└── README.md                                # Руководство по развёртыванию, запуску и тестированию
 ```
 
 ---
 
-## 3. Реализация принципов ООП
+## 3. Развёртывание базы данных PostgreSQL и настройка подключения
 
-1. **Инкапсуляция:**
-   * Все поля классов объявлены с модификатором доступа `private`.
-   * Доступ к полям строго регламентирован через аннотации `@Getter`, `@Setter` библиотеки Lombok или методы с валидацией инвариантов.
-2. **Наследование:**
-   * Абстрактный класс `Employee` является общим предком для конкретных ролей: `Operator`, `Engineer`, `ContentManager`.
-   * Общие поля (`idEmployee`, `fullName`, `phone`) и поведение инкапсулированы в суперклассе.
-3. **Полиморфизм:**
-   * Метод `performDuty()` объявлен абстрактным в `Employee` и переопределён в каждом подклассе с учетом должностного регламента. Вызов метода выполняется полиморфно в цикле по списку `List<Employee>`.
-   * Стратегии расчета краевого слияния (`StandardBlendRuleImpl` и `StrictBlendRuleImpl`) взаимозаменяемы через общий интерфейс `CalibrationRule`.
-4. **Абстракция:**
-   * Выделены ключевые абстракции предметной области купольного кинотеатра без привязки к конкретным аппаратным протоколам.
-5. **Паттерн «Стратегия» (Strategy):**
-   * Алгоритм верификации калибровки `CalibrationProfile.verifyClusterCalibration(...)` принимает интерфейс `CalibrationRule`, что позволяет динамически изменять алгоритм расчета ширины маски сшивки без модификации основного кода (принцип Open-Closed).
+### Шаг 1. Создание базы данных и загрузка схемы с демонстрационными данными
+```bash
+psql -U postgres -c "CREATE DATABASE dome_planetarium ENCODING 'UTF8';"
+psql -U postgres -d dome_planetarium -f db/schema.sql
+psql -U postgres -d dome_planetarium -f db/seed.sql
+```
+
+### Шаг 2. Передача параметров подключения без хранения секретов в коде
+В [`resources/application.properties`](resources/application.properties) настройки считываются из переменных окружения (`DB_URL`, `DB_USER`, `DB_PASSWORD`):
+```powershell
+$env:DB_URL = "jdbc:postgresql://localhost:5432/dome_planetarium"
+$env:DB_USER = "postgres"
+$env:DB_PASSWORD = "ваш_пароль_postgresql"
+```
 
 ---
 
-## 4. Команды сборки и запуска
+## 4. Сборка, запуск и тестирование
 
-### Сборка проекта через Maven:
 ```bash
 cd java/src
+
+# Сборка проекта
 mvn clean compile
+
+# Запуск программы с подключением к PostgreSQL
+mvn spring-boot:run
+
+# Запуск всех 12 автотестов с выводом таблицы протокола тестирования
+mvn test
 ```
 
-### Запуск программы:
+Перед каждым тестом аннотация `@Sql` автоматически восстанавливает исходные таблицы и данные из `db/schema.sql` и `db/seed.sql`. Для ручной проверки таблиц в PostgreSQL используйте:
 ```bash
-# Вариант 1: Через Maven Exec Plugin
-mvn exec:java -Dexec.mainClass="Main"
-
-# Вариант 2: Прямой запуск скомпилированных классов
-java -cp target/classes Main
+psql -U postgres -d dome_planetarium -f db/queries.sql
 ```
-
----
-
-## 5. Реализованные алгоритмы
-
-1. **Алгоритм 1: `CalibrationProfile.verifyClusterCalibration(profiles, threshold, rule)`**
-   * Расчет RMS погрешности калибровочных сеток и максимального отклонения точек по каждому проектору.
-   * Делегирование вычисления ширины зоны сшивки переданному объекту `rule` (полиморфизм).
-   * Формирование типизированного отчета `ClusterReport` с вердиктом о готовности кластера.
-2. **Алгоритм 2: `ShowSession.analyzeSessionTelemetry(incidents)`**
-   * Анализ журнала инцидентов телеметрии сеанса, расчет выпавших кадров и индекса стабильности воспроизведения (FSI).
-   * Категоризация сбоев по типам (аппаратный перегрев, джиттер синхронизации, ошибки декодера) с возвратом объекта `TelemetryStats`.
-3. **Операция 3: `MediaProgram.validateMediaPackage()`**
-   * Проверка целостности компонентов пакета (наличие файлов купольного мастера, звука 7.1, сценария и MD5-хеша).
-4. **Операция 4: `Projector.checkProjectorsReadiness(projectors)`**
-   * Статический метод аудита состояния кластера (питание, температурный режим лазеров, линк с медиасервером).
-
----
