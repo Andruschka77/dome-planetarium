@@ -81,7 +81,9 @@ $env:DB_PASSWORD = "ваш_пароль_postgresql"
 ## 4. Сборка, запуск и тестирование
 
 ```bash
-cd java/src
+# В распакованном архиве:
+cd src/java
+# (в GitHub-репозитории: cd java/src)
 
 # Сборка проекта
 mvn clean compile
